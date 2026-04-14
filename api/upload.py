@@ -80,7 +80,9 @@ def handle_upload(handler):
         safe_name = _sanitize_upload_name(filename)
         dest = safe_resolve_ws(workspace, safe_name)
         dest.write_bytes(file_bytes)
-        return j(handler, {'filename': safe_name, 'path': str(dest), 'size': dest.stat().st_size})
+        # Return attachment info with path relative to workspace for URL generation
+        rel_path = str(dest.relative_to(workspace)) if dest.is_relative_to(workspace) else str(dest)
+        return j(handler, {'filename': safe_name, 'path': rel_path, 'size': dest.stat().st_size})
     except ValueError as e:
         return j(handler, {'error': str(e)}, status=400)
     except Exception:
