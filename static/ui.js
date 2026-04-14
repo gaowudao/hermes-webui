@@ -1010,8 +1010,25 @@ function renderMessages(){
     row.dataset.msgIdx=rawIdx;row.dataset.role=m.role||'assistant';
     if(m._live) row.setAttribute('data-live-assistant','1');
     let filesHtml='';
-    if(m.attachments&&m.attachments.length)
-      filesHtml=`<div class="msg-files">${m.attachments.map(f=>`<div class="msg-file-badge">${li('paperclip',12)} ${esc(f)}</div>`).join('')}</div>`;
+    if(m.attachments&&m.attachments.length){
+      filesHtml=`<div class="msg-files">${m.attachments.map(f=>{
+        const fileName=typeof f==='string'?f:(f.filename||f.name||'');
+        const filePath=typeof f==='string'?f:(f.path||f.filename||f.name||'');
+        const fileUrl=`/api/file/${encodeURIComponent(filePath)}`;
+        const isImage=/\\.(png|jpg|jpeg|gif|webp|svg|bmp|ico)$/i.test(fileName);
+        const isAudio=/\\.(mp3|wav|ogg|weba|flac|m4a|aac)$/i.test(fileName);
+        const isVideo=/\\.(mp4|webm|ogg|mov|avi|mkv)$/i.test(fileName);
+        if(isImage){
+          return `<div class="msg-attach-item msg-attach-image"><img src="${fileUrl}" alt="${esc(fileName)}" loading="lazy" class="msg-attach-media"/><div class="msg-attach-caption">${li('paperclip',12)} ${esc(fileName)}</div></div>`;
+        }else if(isAudio){
+          return `<div class="msg-attach-item msg-attach-audio"><audio controls src="${fileUrl}" class="msg-attach-media"></audio><div class="msg-attach-caption">${li('paperclip',12)} ${esc(fileName)}</div></div>`;
+        }else if(isVideo){
+          return `<div class="msg-attach-item msg-attach-video"><video controls src="${fileUrl}" class="msg-attach-media" preload="metadata"></video><div class="msg-attach-caption">${li('paperclip',12)} ${esc(fileName)}</div></div>`;
+        }else{
+          return `<div class="msg-file-badge">${li('paperclip',12)} ${esc(fileName)}</div>`;
+        }
+      }).join('')}</div>`;
+    }
     const bodyHtml = isUser ? esc(String(content)).replace(/\n/g,'<br>') : renderMd(String(content));
     // Action buttons for this bubble
     const editBtn  = isUser  ? `<button class="msg-action-btn" title="${t('edit_message')}" onclick="editMessage(this)">${li('pencil',13)}</button>` : '';
